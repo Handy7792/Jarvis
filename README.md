@@ -39,8 +39,8 @@ Allow about 45 minutes. Keep every key out of git: they go into the hosts' setti
 ### 1. Pull the code
 
 ```bash
-git clone https://github.com/Handy7792/jarvis-ops.git
-cd jarvis-ops
+git clone https://github.com/Handy7792/Jarvis.git
+cd Jarvis
 ```
 
 ### 2. Supabase (the database): done
@@ -59,7 +59,7 @@ Go to https://console.anthropic.com, **API keys**, create a key named `jarvis`, 
 
 ### 4. Vercel (the screen)
 
-1. Go to https://vercel.com, sign in with GitHub, **Add New Project**, import `Handy7792/jarvis-ops`.
+1. Go to https://vercel.com, sign in with GitHub, **Add New Project**, import `Handy7792/Jarvis`.
 2. Set **Root Directory** to `web`.
 3. Add these environment variables:
 
@@ -77,7 +77,7 @@ Go to https://console.anthropic.com, **API keys**, create a key named `jarvis`, 
 
 ### 5. Railway (the worker)
 
-1. Go to https://railway.com, sign in with GitHub, **New Project, Deploy from GitHub repo**, pick `jarvis-ops`.
+1. Go to https://railway.com, sign in with GitHub, **New Project, Deploy from GitHub repo**, pick `Jarvis`.
 2. In the service settings set **Root Directory** to `worker`. Railway finds the Dockerfile.
 3. Add variables: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL=claude-sonnet-5-5`.
 4. Deploy. The log should say `scheduled: 2 agents` and `Jarvis worker up`.
