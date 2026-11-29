@@ -43,17 +43,15 @@ git clone https://github.com/Handy7792/jarvis-ops.git
 cd jarvis-ops
 ```
 
-### 2. Supabase (the database)
+### 2. Supabase (the database): done
 
-1. Go to https://supabase.com, sign in with GitHub, and create a project named `jarvis`, region London (eu-west-2). Save the database password somewhere safe.
-2. Open **SQL Editor**, paste all of `supabase/migrations/20261129200000_init.sql`, and run it.
-3. Paste all of `supabase/seed.sql` and run it. This brings across your history from the Claude Jarvis.
-4. Run this once, with the email you will sign in with:
-   ```sql
-   insert into public.app_owner (email) values ('YOUR_EMAIL');
-   ```
-5. **Authentication, URL Configuration**: set Site URL to your Vercel address once you have it (step 4).
-6. **Project Settings, API**: copy the Project URL, the `anon` key and the `service_role` key.
+Project **jarvis** (`xwbaddpiqptbhacsepye`, London) is live with the schema, your history and the owner email `humblejnr7@gmail.com`.
+
+Two things only you can do in https://supabase.com/dashboard/project/xwbaddpiqptbhacsepye :
+1. **Project Settings, API Keys**: copy the `service_role` secret. It goes into Railway in step 5 and nowhere else.
+2. **Authentication, URL Configuration**: set Site URL to your Vercel address once you have it (step 4).
+
+To sign in with a different email: `insert into public.app_owner (email) values ('other@example.com');`
 
 ### 3. Anthropic API key
 
@@ -67,14 +65,14 @@ Go to https://console.anthropic.com, **API keys**, create a key named `jarvis`, 
 
    | Name | Value |
    | --- | --- |
-   | NEXT_PUBLIC_SUPABASE_URL | Supabase Project URL |
-   | NEXT_PUBLIC_SUPABASE_ANON_KEY | Supabase anon key |
+   | NEXT_PUBLIC_SUPABASE_URL | https://xwbaddpiqptbhacsepye.supabase.co |
+   | NEXT_PUBLIC_SUPABASE_ANON_KEY | the public anon key, already in web/.env.example |
    | ANTHROPIC_API_KEY | from step 3 |
    | ANTHROPIC_MODEL | claude-sonnet-5-5 |
    | ELEVENLABS_API_KEY | ElevenLabs, Profile, API keys |
    | ELEVENLABS_AGENT_ID | agent_1701m8mf1xfce1qr8wbnrsp5wvpj |
 
-4. Deploy. Put the address it gives you into Supabase Site URL (step 2.5).
+4. Deploy. Put the address it gives you into Supabase Site URL (step 2).
 5. Open it, enter your email, click the link in your inbox. Jarvis loads with your history.
 
 ### 5. Railway (the worker)

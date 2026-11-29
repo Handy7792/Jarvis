@@ -139,3 +139,7 @@ insert into public.agents (id, name, runs_on, schedule, max_minutes, description
 on conflict (id) do update set name = excluded.name, runs_on = excluded.runs_on, schedule = excluded.schedule,
   max_minutes = excluded.max_minutes, description = excluded.description, updated_at = now();
 update public.agents set enabled = false where id = 'levelup';
+
+-- Only signed in people may call the owner check (the API uses it to confirm Henry).
+revoke execute on function public.is_owner() from public, anon;
+grant execute on function public.is_owner() to authenticated;
