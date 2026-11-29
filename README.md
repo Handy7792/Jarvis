@@ -106,7 +106,7 @@ Until this is done the Analyst still runs and says the numbers are missing.
 
 ### 8. Voice
 
-The ElevenLabs agent **Jarvis** (`agent_1701m8mf1xfce1qr8wbnrsp5wvpj`) is already set up with its prompt and six tools. In ElevenLabs, **Agents, Jarvis, Security**, turn on **Enable authentication** so only your signed in Jarvis can start a conversation. Change the voice there whenever you like.
+The ElevenLabs agent **Jarvis** (`agent_1701m8mf1xfce1qr8wbnrsp5wvpj`) is set up with its prompt and six tools. Authentication is on and only https://jarvis-kappa-liard.vercel.app may start a conversation (ElevenLabs, Agents, Jarvis, Security). If you add a custom domain, add it to that allowlist too. Change the voice there whenever you like.
 
 In Jarvis, tap the orb or press Space once and just talk. It keeps listening until you tap again.
 
