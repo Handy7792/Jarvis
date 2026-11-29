@@ -6,7 +6,7 @@ export const analyst = {
   id: "analyst",
   name: "Analyst",
   async run(ctx: { request?: string | null }) {
-    let reported = false;
+    let reported = false, headline = "";
     const tools: LocalTool[] = [
       {
         name: "instagram_account",
@@ -38,7 +38,7 @@ export const analyst = {
         input_schema: { type: "object", required: ["headline", "numbers", "recommendation"], properties: {
           headline: { type: "string" }, numbers: { type: "string" }, best: { type: "string" }, worst: { type: "string" },
           recommendation: { type: "string" }, detail: { type: "string" } } },
-        run: async (r) => { await addReport({ agentId: "analyst", agent: "Analyst", ...r }); reported = true; return { ok: true }; },
+        run: async (r) => { await addReport({ agentId: "analyst", agent: "Analyst", ...r }); reported = true; headline = String(r.headline || ""); return { ok: true }; },
       },
     ];
     const system = `You are Henry Anderson's Analyst for RatioMesh AI social content on Instagram (@dr_henryanderson) and TikTok. Targets: 4,500 Instagram views a week on keyword posts, 3% keyword comments (the HACK keyword), 50% DM clicks, 15% trial starts, 100 sign ups a month. ${WRITING_RULES}`;
@@ -52,7 +52,7 @@ Finish with one short line: the headline and the recommendation.`;
     await mergeState("analyst", { last_run: new Date().toISOString() });
     return {
       result: (reported ? "Pass" : "Fail") as "Pass" | "Fail",
-      what: reported ? out.text.split("\n")[0].slice(0, 300) : "No report saved",
+      what: reported ? (headline || out.text.split("\n")[0]).slice(0, 300) : "No report saved",
       credits: `${out.tokens.toLocaleString("en-GB")} Claude tokens`,
       problems: instagramReady() ? "" : "Instagram not connected to the worker yet, so no numbers",
       summary: out.text,
