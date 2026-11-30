@@ -59,7 +59,7 @@ function Jarvis({ session }: { session: Session }) {
         const r = await fetch("/api/voice/signed-url", { headers: await auth() });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || "Voice unavailable");
-        return j.signedUrl as string;
+        return j as { token: string | null; signedUrl: string | null };
       },
       startVoice: (opts: any) => Conversation.startSession(opts),
     });

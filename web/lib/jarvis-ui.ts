@@ -140,21 +140,25 @@ function tickSub(){if(cur&&cur[1]==="countdown"&&mode==="idle"&&$("sayMain").tex
 setInterval(()=>{narrate();tickSub()},1000);
 
 /* ===== voice (ElevenLabs, always on while connected) ===== */
-let conv=null,voiceOn=true,listening=false,connecting=false,history=[];
+let voicePath="",conv=null,voiceOn=true,listening=false,connecting=false,history=[];
 try{voiceOn=localStorage.getItem("jarvis-voice")!=="off"}catch(e){}
 const setVoice=()=>{$("voiceBtn").textContent=voiceOn?"Voice on":"Voice off"};setVoice();
 $("voiceBtn").onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem("jarvis-voice",voiceOn?"on":"off")}catch(e){}setVoice();if(conv)try{conv.setVolume({volume:voiceOn?1:0})}catch(e){}};
 function talkUI(){$("talk").classList.toggle("live",!!conv);$("talkTxt").textContent=conv?"Talking. Tap to end":connecting?"Connecting":"Tap to talk"}
 async function startListen(){interacted=true;if(conv||connecting)return;connecting=true;talkUI();say("Connecting to Jarvis.","",true);
-  try{const signedUrl=await deps.signedUrl();if(!signedUrl)throw new Error("Voice is not set up yet");
+  try{const creds=await deps.signedUrl();if(!creds||(!creds.token&&!creds.signedUrl))throw new Error("Voice is not set up yet");
     const inputDeviceId=micId()||undefined;
-    conv=await deps.startVoice({signedUrl,inputDeviceId,clientTools:clientTools(),
+    const handlers={inputDeviceId,clientTools:clientTools(),
       onModeChange:({mode:m})=>{mode=m==="speaking"?"speaking":"listening"},
       onMessage:({message,source,role})=>{const who=role||(source==="ai"?"agent":"user");if(who==="user"){say(message,"",true)}else{sayWords(message);lightWords(1e6)}holdUntil=Date.now()+15000;history.push({role:who==="user"?"user":"assistant",content:message});history=history.slice(-8)},
       onStatusChange:({status})=>{if(status==="disconnected"){conv=null;mode="idle";talkUI();holdUntil=Date.now()+3000}},
-      onError:(m)=>{say("Voice error: "+String(m).slice(0,120));holdUntil=Date.now()+8000}});
+      onError:(m)=>{say("Voice error: "+String(m).slice(0,120));holdUntil=Date.now()+8000}};
+    conv=null;
+    if(creds.token){try{conv=await deps.startVoice({...handlers,conversationToken:creds.token,connectionType:"webrtc"});voicePath="webrtc"}catch(e){console.warn("webrtc failed, falling back",e);conv=null}}
+    if(!conv&&creds.signedUrl){conv=await deps.startVoice({...handlers,signedUrl:creds.signedUrl,connectionType:"websocket"});voicePath="websocket"}
+    if(!conv)throw new Error("Could not open a voice connection");
     if(!voiceOn)try{conv.setVolume({volume:0})}catch(e){}
-    mode="listening";ripple();holdUntil=Date.now()+6e4;say("I'm listening.","Speak any time. Tap to end.",true);watchSilence()}
+    mode="listening";ripple();holdUntil=Date.now()+6e4;say("I'm listening.","Speak any time. Tap to end. ("+voicePath+")",true);watchSilence()}
   catch(e){say(String(e&&e.message||e).includes("set up")?"Voice is not set up yet. Type to me instead.":"I couldn't start voice: "+String(e&&e.message||e).slice(0,100));$("typeRow").classList.add("on");holdUntil=Date.now()+8000}
   finally{connecting=false;talkUI()}}
 async function stopListen(){if(conv){try{await conv.endSession()}catch(e){}conv=null;mode="idle";talkUI()}}
