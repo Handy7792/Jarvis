@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Jarvis screen: the living orb, ported from the Claude artifact. Plain DOM and canvas for speed. */
-export const MARKUP = '<canvas id="scene" aria-label="Jarvis, a living orb, with active agents orbiting it"></canvas>\n<header><b>Jarvis</b><span id="clock" class="num">Waking up</span></header>\n<nav id="top">\n  <button class="pill" id="goalBtn" title="Sign ups this month"><span class="lbl">Sign ups</span><b class="num" id="gNum">0/100</b><span class="m"><i id="gBar" style="width:0"></i></span></button>\n  <button class="pill" id="agentsBtn">Agents</button>\n  <button class="pill" id="actBtn">Activity</button>\n  <button class="pill" id="voiceBtn">Voice on</button>\n</nav>\n<div id="say" aria-live="polite"><div id="sayMain">Waking up.</div><div id="saySub" class="num"></div></div>\n<div id="dock">\n  <div id="sugs"></div>\n  <button id="talk" aria-label="Talk to Jarvis"><i><svg viewBox="0 0 24 24" fill="none" stroke="#5ee7ff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><span id="talkTxt">Tap to talk</span></button>\n  <form id="typeRow" autocomplete="off"><input id="cmd" placeholder="Type to Jarvis and press Enter" aria-label="Type to Jarvis"></form>\n</div>\n<section id="sheet" aria-live="polite"></section>\n';
+export const MARKUP = '<canvas id="scene" aria-label="Jarvis, a living orb, with active agents orbiting it"></canvas>\n<header><b>Jarvis</b><span id="clock" class="num">Waking up</span></header>\n<nav id="top">\n  <button class="pill" id="goalBtn" title="Sign ups this month"><span class="lbl">Sign ups</span><b class="num" id="gNum">0/100</b><span class="m"><i id="gBar" style="width:0"></i></span></button>\n  <button class="pill" id="agentsBtn">Agents</button>\n  <button class="pill" id="actBtn">Activity</button>\n  <button class="pill" id="micBtn">Mic</button>\n  <button class="pill" id="voiceBtn">Voice on</button>\n</nav>\n<div id="say" aria-live="polite"><div id="sayMain">Waking up.</div><div id="saySub" class="num"></div></div>\n<div id="dock">\n  <div id="sugs"></div>\n  <button id="talk" aria-label="Talk to Jarvis"><i><svg viewBox="0 0 24 24" fill="none" stroke="#5ee7ff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><span id="talkTxt">Tap to talk</span></button>\n  <form id="typeRow" autocomplete="off"><input id="cmd" placeholder="Type to Jarvis and press Enter" aria-label="Type to Jarvis"></form>\n</div>\n<section id="sheet" aria-live="polite"></section>\n';
 
 export function startJarvis(deps){
 
@@ -147,13 +147,14 @@ $("voiceBtn").onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem("jarvis-voi
 function talkUI(){$("talk").classList.toggle("live",!!conv);$("talkTxt").textContent=conv?"Talking. Tap to end":connecting?"Connecting":"Tap to talk"}
 async function startListen(){interacted=true;if(conv||connecting)return;connecting=true;talkUI();say("Connecting to Jarvis.","",true);
   try{const signedUrl=await deps.signedUrl();if(!signedUrl)throw new Error("Voice is not set up yet");
-    conv=await deps.startVoice({signedUrl,clientTools:clientTools(),
+    const inputDeviceId=micId()||undefined;
+    conv=await deps.startVoice({signedUrl,inputDeviceId,clientTools:clientTools(),
       onModeChange:({mode:m})=>{mode=m==="speaking"?"speaking":"listening"},
       onMessage:({message,source,role})=>{const who=role||(source==="ai"?"agent":"user");if(who==="user"){say(message,"",true)}else{sayWords(message);lightWords(1e6)}holdUntil=Date.now()+15000;history.push({role:who==="user"?"user":"assistant",content:message});history=history.slice(-8)},
       onStatusChange:({status})=>{if(status==="disconnected"){conv=null;mode="idle";talkUI();holdUntil=Date.now()+3000}},
       onError:(m)=>{say("Voice error: "+String(m).slice(0,120));holdUntil=Date.now()+8000}});
     if(!voiceOn)try{conv.setVolume({volume:0})}catch(e){}
-    mode="listening";ripple();holdUntil=Date.now()+6e4;say("I'm listening.","Speak any time. Tap to end.",true)}
+    mode="listening";ripple();holdUntil=Date.now()+6e4;say("I'm listening.","Speak any time. Tap to end.",true);watchSilence()}
   catch(e){say(String(e&&e.message||e).includes("set up")?"Voice is not set up yet. Type to me instead.":"I couldn't start voice: "+String(e&&e.message||e).slice(0,100));$("typeRow").classList.add("on");holdUntil=Date.now()+8000}
   finally{connecting=false;talkUI()}}
 async function stopListen(){if(conv){try{await conv.endSession()}catch(e){}conv=null;mode="idle";talkUI()}}
@@ -201,7 +202,7 @@ setSugs(false);
 
 /* ===== sheets ===== */
 function openSheet(h){$("sheet").innerHTML=h+`<div class="row"><button class="pill" id="shClose">Close</button></div>`;$("sheet").classList.add("on");$("shClose").onclick=closeSheet}
-function closeSheet(){$("sheet").classList.remove("on");sheetFor=null}
+function closeSheet(){try{stopMeter()}catch(e){}$("sheet").classList.remove("on");sheetFor=null}
 let sheetFor=null;
 function openAgent(id){sheetFor=id;const a=byId[id],S=state(a);const rep=reports.filter(r=>r._a===id).sort((x,y)=>T(y.date)-T(x.date))[0];const L=S.last;
   let h=`<h3>${esc(a.name)}</h3><p class="st"><span class="dot" style="background:${COL[S.st]}"></span>${esc(LBL[S.st])} · ${esc(a.where)}${S.next?" · next "+esc(when(S.next)):""}</p><p>${esc(S.msg)}</p><p style="color:var(--dim);font-size:14px">${esc(a.desc)}</p>`;
@@ -227,6 +228,33 @@ async function sendRequest(id,msg){const a=byId[id],btn=$("rqSend"),note=$("rqNo
   if(error){btn.disabled=false;btn.textContent="Send now";note.className="note err";note.textContent="It did not send: "+error.message;return}
   await deps.db.from("events").insert({agent:"Henry",agent_id:id,result:"Request",what:`To ${a.name}: ${msg}`.slice(0,400)});
   btn.textContent="Sent";note.className="note";ripple([94,231,255]);energy=1;say(`Sent to the ${a.name}.`,msg.slice(0,90));holdUntil=Date.now()+9000}
+
+/* ===== microphone picker, level meter and silence warning ===== */
+const micId=()=>{try{return localStorage.getItem("jarvis-mic")||""}catch(e){return ""}};
+let heardAt=0,silenceTimer=0;
+function watchSilence(){heardAt=0;clearInterval(silenceTimer);const t0=Date.now();
+  silenceTimer=setInterval(()=>{if(!conv){clearInterval(silenceTimer);return}let v=0;try{v=conv.getInputVolume()}catch(e){}if(v>0.02)heardAt=Date.now();
+    if(!heardAt&&Date.now()-t0>7000){clearInterval(silenceTimer);say("I can't hear your microphone.","Tap Mic at the top to choose the right one");holdUntil=Date.now()+15000;openMic()}},250)}
+let meterStream=null,meterRaf=0;
+function stopMeter(){cancelAnimationFrame(meterRaf);if(meterStream){meterStream.getTracks().forEach(t=>t.stop());meterStream=null}}
+async function openMic(){sheetFor="mic";stopMeter();
+  let devices=[];try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput")}
+  catch(e){openSheet(`<h3>Microphone</h3><p class="err">The browser blocked the microphone (${esc(e&&e.name||"error")}).</p><p>Click the icon at the left of the address bar, set Microphone to Allow, then reload. On Windows also check Settings, Privacy and security, Microphone: Microphone access and Let desktop apps access your microphone must both be on.</p>`);return}
+  const cur=micId();
+  openSheet(`<h3>Microphone</h3><p class="st">Pick the one you speak into, then talk: the bar should move.</p><select id="micSel">${devices.map(d=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur||(!cur&&d.deviceId==="default")?" selected":""}>${esc(d.label||"Microphone")}</option>`).join("")}</select>
+  <h4>Level</h4><div style="height:14px;border-radius:7px;background:#1d2a3c;overflow:hidden"><i id="micLvl" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#5ee7ff,#3ddc97);transition:width .08s"></i></div>
+  <p class="note" id="micNote">Speak now.</p><div class="row"><button class="pill send" id="micUse">Use this microphone</button></div>`);
+  const sel=$("micSel");
+  const meter=async()=>{stopMeter();try{meterStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:sel.value?{exact:sel.value}:undefined,echoCancellation:true}});
+    const ctx=new AudioContext(),an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaStreamSource(meterStream).connect(an);const buf=new Uint8Array(an.fftSize);let peak=0;
+    const loop=()=>{if(!$("micLvl")){stopMeter();ctx.close();return}an.getByteTimeDomainData(buf);let m=0;for(const b of buf)m=Math.max(m,Math.abs(b-128));const v=Math.min(1,m/60);peak=Math.max(peak*0.97,v);$("micLvl").style.width=Math.round(v*100)+"%";
+      $("micNote").textContent=peak>0.08?"Hearing you. This one works.":"Nothing yet. If the bar stays still while you talk, pick another microphone.";meterRaf=requestAnimationFrame(loop)};loop()}
+    catch(e){$("micNote").textContent="Couldn't open that microphone: "+(e&&e.name||"error")}};
+  sel.onchange=meter;meter();
+  $("micUse").onclick=async()=>{try{localStorage.setItem("jarvis-mic",sel.value)}catch(e){}stopMeter();closeSheet();
+    if(conv){try{await conv.changeInputDevice({inputDeviceId:sel.value});watchSilence();say("Microphone switched. Go ahead.","",true);holdUntil=Date.now()+8000}catch(e){say("Couldn't switch live. Tap to end, then tap to talk again.")}}
+    else say("Microphone saved. Tap to talk.")}}
+$("micBtn").onclick=openMic;
 $("agentsBtn").onclick=openAgents;$("actBtn").onclick=openActivity;$("goalBtn").onclick=()=>ask("How are sign ups tracking against the goal this month?");
 
 /* ===== data (Supabase, live) ===== */
